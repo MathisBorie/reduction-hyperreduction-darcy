@@ -51,4 +51,5 @@ jupyter lab notebooks/reduction_ordre_darcy.ipynb
 
 ## Équipe
 
-Yasmine El Houari, Antonin Aye, Mathis Borie et Marek Piot, avec un suivi chaque semaine par notre encadrant.
+Yasmine El Houari, Antonin Aye, Mathis Borie et Marek Piot.
+
