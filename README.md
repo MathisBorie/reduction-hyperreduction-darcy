@@ -24,7 +24,7 @@ Le calcul complet par éléments finis résout un système de 160 801 inconnues 
 
 ![Reconstruction de la conductivité par l'EIM, de 1 à 400 points, à côté de la référence](report/figures/reconstruction_eim.gif)
 
-*À gauche, la conductivité reconstruite à partir de 1, 3, 6… jusqu'à 400 points. À droite, la vraie. Détail [p. 27 du rapport](https://cdn.jsdelivr.net/gh/MathisBorie/reduction-hyperreduction-darcy@main/report/rapport.pdf#page=27).*
+*À gauche, la conductivité reconstruite à partir de 1, 3, 6… jusqu'à 400 points. À droite, la vraie. Détail [p. 28 du rapport](https://cdn.jsdelivr.net/gh/MathisBorie/reduction-hyperreduction-darcy@main/report/rapport.pdf#page=28).*
 
 ## Le modèle réduit retrouve la pression
 
