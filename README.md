@@ -6,7 +6,7 @@ Projet de première année, École nationale des ponts et chaussées (2025-2026)
 
 ![Pression calculée par le modèle complet (à gauche) et par le modèle réduit (à droite)](report/figures/validation_finale_pression.png)
 
-**Calculer l'écoulement d'un fluide dans une roche fracturée, 70 fois plus vite, pour environ 3 % d'erreur.**
+**Calculer l'écoulement d'un fluide dans une roche fracturée, 70 fois plus vite, pour une erreur relative de moins de 3 %.**
 
 Le calcul complet par éléments finis résout un système de 160 801 inconnues à chaque nouvelle fracture. Nous le remplaçons par un modèle réduit de quelques dizaines d'inconnues, appris une fois pour toutes sur 200 calculs complets.
 
