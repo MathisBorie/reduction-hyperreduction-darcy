@@ -30,15 +30,19 @@ Le modèle haute fidélité est discrétisé par éléments finis de Lagrange P2
 4. **Hyper-réduction.** La conductivité est approchée par une décomposition affine $k(x;\mu) \approx \sum_{m=1}^{M} \beta_m(\mu)\, q_m(x)$. Les modes $q_m$ sont obtenus par SVD de 400 snapshots de conductivité, et les coefficients $\beta_m(\mu)$ par interpolation en $M$ points magiques sélectionnés par un algorithme glouton (variante DEIM). Les matrices réduites associées à chaque mode sont pré-assemblées offline, et le coût online devient $O(M r^2)$, indépendant du maillage.
 5. **Régularisation.** Appliquée directement, l'interpolation empirique ne converge pas : la discontinuité de $k$ à l'interface de la fracture empêche toute représentation de faible rang. Nous remplaçons la fonction de Heaviside par une sigmoïde de raideur $\alpha = 150$, compromis entre la fidélité à la conductivité originale et la régularité nécessaire à une convergence exponentielle de l'EIM.
 
-![Reconstruction de la conductivité par l'EIM avec M = 1, 3, 6, 12, 25, 50, 100, 200 et 400 points magiques, à côté de la référence haute fidélité](report/figures/reconstruction_eim.gif)
+![Reconstruction de la conductivité par l'EIM avec M = 1, 3, 6, 12, 25, 50, 100, 200, 300 et 400 points magiques, à côté de la référence haute fidélité](report/figures/reconstruction_eim.gif)
 
-*Reconstruction de la conductivité régularisée par l'EIM : l'erreur L² passe de 2,4 × 10⁻¹ avec 1 point magique à 8,5 × 10⁻³ avec 400.*
+*Reconstruction de la conductivité régularisée par l'EIM (à gauche) face à la référence (à droite) : l'erreur L² passe de 2,4 × 10⁻¹ avec 1 point magique à 8,5 × 10⁻³ avec 400.*
 
 ## Résultats
 
 - **Cas affine** (géométrie fixe, seules les conductivités varient) : la décomposition est exacte ; la POD séparée atteint la même précision que la POD standard pour un coût online quasi constant.
 - **Cas non affine** (géométrie variable) : avec l'EIM régularisée et $r = 100$ modes POD, le temps de calcul online est environ 80 fois plus faible que celui du modèle haute fidélité, pour une erreur L² d'environ 3 %, comparable à celle de la POD seule.
 - L'erreur ne décroît pas de façon monotone avec le nombre de points magiques, conséquence du caractère empirique de la méthode.
+
+![Pression calculée par le modèle hyper-réduit POD-EIM pour M = 1 à 400, à côté de la solution haute fidélité](report/figures/pression_pod_eim.gif)
+
+*Pression calculée par le modèle hyper-réduit POD-EIM (à gauche) face à la solution éléments finis (à droite, 1,73 s) : environ 0,02 s par résolution, soit 70 fois plus vite.*
 
 ![Erreur et temps de calcul en fonction du nombre de modes EIM](report/figures/perf_final_EIM.png)
 
@@ -54,11 +58,15 @@ Le modèle haute fidélité est discrétisé par éléments finis de Lagrange P2
 
 ```
 notebooks/
-  cas_test_1D.ipynb           premier cas test : diffusion 1D paramétrique, POD et erreur en fonction de N, Ns, r
-  reduction_ordre_darcy.ipynb notebook du projet : haute fidélité, POD, cas affine, EIM, régularisation
-report/      rapport final (PDF et sources LaTeX) et figures
-  intermediaire/              rapport intermédiaire (PDF et sources LaTeX)
-slides/      support de soutenance (PDF)
+  cas_test_1D.ipynb            premier cas test : diffusion 1D paramétrique, POD et erreur en fonction de N, Ns, r
+  reduction_ordre_darcy.ipynb  notebook du projet : haute fidélité, POD, cas affine, EIM, régularisation
+  comparaison_eim_deim.ipynb   EIM et DEIM sur la conductivité régularisée
+  figures_rapport.ipynb        fabrication des figures du rapport
+scripts/
+  generate_sequences.py        séquences d'images de la soutenance (évolution avec le nombre de modes)
+report/      rapport final (PDF et sources LaTeX) et figures, dont les deux animations
+  intermediaire/               rapport intermédiaire (PDF et sources LaTeX)
+slides/      support de soutenance (PDF, sources LaTeX Beamer et figures)
 environment.yml
 ```
 

@@ -1,0 +1,695 @@
+\documentclass[aspectratio=169]{beamer}
+
+\usetheme{Warsaw} 
+
+\definecolor{DeepTeal}{RGB}{15, 75, 100}
+\setbeamercolor{structure}{fg=DeepTeal}
+
+\defbeamertemplate*{footline}{custom theme}
+{
+  \leavevmode%
+  \hbox{%
+  \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+    \usebeamerfont{author in head/foot}\insertshortauthor
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+    \usebeamerfont{title in head/foot}\insertshorttitle
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+    \usebeamerfont{date in head/foot}\insertframenumber{} / \inserttotalframenumber\hspace*{2ex}
+  \end{beamercolorbox}}%
+  \vskip0pt%
+}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\setbeamercovered{transparent}
+\setbeamertemplate{caption}[numbered] % Activation de la numérotation des figures
+
+% linkcolor=. permet aux liens de garder la couleur du texte environnant (répare le footer)
+\hypersetup{
+    colorlinks=true,
+    linkcolor=.,
+    urlcolor=DeepTeal
+}
+
+\title{Réduction de modèle et hyper-réduction}
+\subtitle{Application à la résolution d'équations différentielles paramétriques}
+\author[Y. El Houari, A. Aye, M. Borie, M. Piot]{Yasmine El Houari, Antonin Aye, Mathis Borie, Marek Piot}
+\institute{École Nationale des Ponts et Chaussées}
+\date{Projet de première année -- 2026}
+
+\AtBeginSection[]
+{
+\begin{frame}{Plan}
+    \tableofcontents[
+        currentsection,
+        sectionstyle=show/shaded,
+        subsectionstyle=show/show/hide
+    ]
+\end{frame}
+}
+
+\begin{document}
+
+% 1
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% 2
+\begin{frame}{Plan}
+    \tableofcontents[
+        sectionstyle=show/show,
+        subsectionstyle=hide
+    ]
+\end{frame}
+
+% =====================================================
+\section{Introduction et modélisation du problème}
+
+% 3
+\begin{frame}{Motivation}
+    \begin{itemize}
+        \item En pratique, on doit souvent en temps réel résoudre une même équation pour de
+              nombreuses configurations différentes.
+        \item Chaque résolution haute fidélité (éléments finis) est précise, mais coûteuse en
+              temps de calcul.
+        \item \textbf{Objectif :} Construire un modèle de substitution rapide avec une perte de précision minimale et contrôlée.
+    \end{itemize}
+
+    \vspace{0.3cm}
+    \centering
+    \textbf{Idée centrale :} Remplacer le problème de grande dimension $N_{\text{dof}}$ (degrés de liberté) par un problème de dimension réduite $r \ll N_{\text{dof}}$.
+\end{frame}
+
+% Slide 4 : Paramétrisation et analyse de la conductivité
+\begin{frame}{Conductivité paramétrée}
+
+    % 2. AU MILIEU : Les colonnes alignées par le haut [T]
+    \begin{columns}[T]
+        \begin{column}{0.55\textwidth}
+            % 1. EN TÊTE (Pleine largeur) : L'équation
+            \textbf{Profil de conductivité :}
+            \[
+                k(x,y;\mu) = D_{\text{back}} + (D_{\text{frac}} - D_{\text{back}}) \cdot H(\mathcal{D}(x,y;\mu))
+            \]
+            {\small Où $ x,y \mapsto H(\mathcal{D}(x,y;\mu))$ est la fonction indicatrice de la fracture.}
+
+            \textbf{Paramètres $\mu = (a, x_0, w, D_{\text{frac}}, D_{\text{back}})$ :}
+            \begin{itemize}
+                \item \textbf{Dépendance affine :} $D_{\text{back}}, D_{\text{frac}}$ \\
+                      {\footnotesize (Conductivités du fond et de la fracture).}
+                      \vspace{0.15cm}
+                \item \textbf{Dépendance non affine :} $a, x_0, w$ \\
+                      {\footnotesize (Géométrie : pente, position et largeur).}
+            \end{itemize}
+        \end{column}
+
+        \begin{column}{0.45\textwidth}
+            % On remonte un peu la figure pour l'aligner avec le texte
+            \begin{figure}
+                \centering
+                % On sécurise la taille max de l'image
+                \includegraphics[width=0.95\textwidth, height=0.7\textheight, keepaspectratio]{figures/conductivite_Kxy.png}
+                \caption{Champ de conductivité.}
+            \end{figure}
+        \end{column}
+    \end{columns}
+
+\end{frame}
+
+% Slide 5 : Formulations forte, faible et discrétisation
+\begin{frame}{Formulation du Problème et discrétisation}
+    \begin{columns}[T]
+        \begin{column}{0.55\textwidth}
+            \begin{overlayarea}{\textwidth}{0.85\textheight}
+
+                % --- CLIC 1 : Formulation Forte et CL ---
+                \only<1>{
+                        \vspace{0.2cm}
+                        \textbf{Formulation forte (Écoulement de Darcy) :}
+                        \[
+                            -\nabla \cdot (k(x,y;\mu) \nabla u) = 0 \quad \text{dans } \Omega = [0,1]^2
+                        \]
+
+                        \vspace{0.2cm}
+                        \textbf{Conditions aux limites de Dirichlet :} \\
+                        $u = \bar{u}$ sur la frontière $\partial\Omega$, modélisant un scénario de drainage :
+                        \[
+                            \bar{u}(x, y) = \begin{cases}
+                                4.0 & \text{si } (x < 0.1, y > 0.9) \\
+                                1.0 & \text{si } y < 0.1            \\
+                                0.0 & \text{ailleurs}
+                            \end{cases}
+                        \]
+                    }
+
+                % --- CLIC 2 : Formulation Faible et Éléments Finis ---
+                \only<2>{
+                        \vspace{0.2cm}
+                        \textbf{Formulation faible (après relèvement $u = u_0 + u_L$) :} \\
+                        Trouver $u_0 \in H_0^1(\Omega)$ tel que $\forall v \in H_0^1(\Omega)$ :
+                        \[
+                            \int_\Omega k(\mu)\nabla u_0 \cdot \nabla v \, d\Omega = -\int_\Omega k(\mu)\nabla u_L \cdot \nabla v \, d\Omega
+                        \]
+
+                        \vspace{0.2cm}
+                        \textbf{Discrétisation (Éléments Finis $\mathbb{P}2$) :} \\
+                        % Correction ici : un seul $ au début et à la fin du bloc mathématique en ligne
+                        Le problème se réduit à la résolution d'un système linéaire de taille
+                        $N_{\text{dof}} = 80\,402$ :
+                        \[
+                            A(\mu) \mathbf{u}_h(\mu) = \mathbf{b}(\mu)
+                        \]
+                    }
+
+            \end{overlayarea}
+        \end{column}
+
+        \begin{column}{0.45\textwidth}
+            \centering
+            \begin{figure}
+                \includegraphics[width=0.95\textwidth, height=0.7\textheight, keepaspectratio]{figures/conditions_limites.png}
+                \caption{Conditions aux limites $\bar{u}$.}
+            \end{figure}
+        \end{column}
+    \end{columns}
+\end{frame}
+% 8 
+\begin{frame}{Modèle Haute Fidélité (HDM)}
+    \begin{columns}[c]
+        \begin{column}{0.45\textwidth}
+            Pour chaque configuration $\mu$, la résolution impose :
+            \vspace{0.1cm}
+            \begin{enumerate}
+                \item \textbf{Assemblage :} Calcul sur le maillage complet.
+                \item \textbf{Résolution :} Inversion du système creux.
+            \end{enumerate}
+            \vspace{0.2cm}
+            \begin{alertblock}{Complexité HDM (Online)}
+                Assemblage : $\mathcal{O}(N_{\text{dof}})$ \\
+                Résolution : $\mathcal{O}(N_{\text{dof}}^{3/2})$
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.55\textwidth}
+            \centering
+            \begin{figure}
+                \includegraphics[width=0.85\textwidth]{figures/graphes_projet/distribution_spatiale_solution.png}
+                \caption{Solution HDM }
+            \end{figure}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% =====================================================
+
+\section{Réduction de modèle par POD}
+
+% 9
+\begin{frame}{L'Ensemble d'entraînement}
+    \begin{center}
+        \begin{figure}
+            \includegraphics[width=0.95\textwidth, height=0.7\textheight, keepaspectratio]{figures/snapshot_1.png}
+            \caption{Exemple de snapshot illustrant la richesse de la base d'apprentissage ($N_s = 200$ snapshots).}
+        \end{figure}
+    \end{center}
+\end{frame}
+
+% 10
+\begin{frame}{La réduction par POD}
+
+    \textbf{Objectif :} Extraire une base réduite $V_r = [\varphi_1,\dots,\varphi_r]$ avec $r \ll N_{\text{dof}}$.
+
+    \pause
+    \vspace{0.2cm}
+    La solution est alors cherchée sous la forme d'une combinaison linéaire de ces modes :
+    \[
+        \mathbf{u}_r(\mu) = V_r \mathbf{c}(\mu) 
+    \]
+    Où $\mathbf{c}(\mu)$ est solution du système induit par la projection de
+    Galerkin : 
+    \[
+        \underbrace{(V_r^T A(\mu)V_r)}_{A_r(\mu)} \mathbf{c}(\mu) = \underbrace{V_r^T \mathbf{b}(\mu)}_{\mathbf{b}_r(\mu)}
+    \]
+
+    \pause
+    \vspace{0.2cm}
+    \textbf{Gain théorique de la phase de résolution :}
+    Le système à résoudre passe d'une taille $N_{\text{dof}}$ à une taille $r$. Ainsi le coût de résolution passe de $\mathcal{O}(N_{\text{dof}}^{3/2})$ à $\mathcal{O}(r^3)$.
+\end{frame}
+
+% 11 
+\begin{frame}{Analyse spectrale}
+
+    \begin{figure}
+        \begin{columns}[c]
+            \begin{column}{0.5\textwidth}
+                \centering
+                \includegraphics[width=0.95\textwidth, height=0.7\textheight, keepaspectratio]{figures/graphes_projet/valeurs_singulières_3.png}
+            \end{column}
+            \begin{column}{0.5\textwidth}
+                \centering
+                \includegraphics[width=0.95\textwidth, height=0.7\textheight, keepaspectratio]{figures/graphes_projet/énergie_cumulée_3.png}
+            \end{column}
+        \end{columns}
+        \caption{Décroissance des valeurs singulières (gauche) et énergie cumulée (droite).}
+    \end{figure}
+
+\end{frame}
+
+% 12
+\begin{frame}{Modes POD}
+
+    \begin{figure}
+        \includegraphics[width=1\textwidth, height=0.8\textheight, keepaspectratio]{figures/03_pod_modes_9.png}
+        \vspace{-0.3cm}
+        \caption{Visualisation des premiers modes propres.}
+    \end{figure}
+\end{frame}
+
+% 15
+\begin{frame}{Succès et Limite de la POD classique}
+
+    \begin{columns}[c]
+        \begin{column}{0.45\textwidth}
+            \textbf{Succès :} Dès $r=20$, l'erreur relative passe sous les $1\%$.
+
+            \vspace{0.2cm}
+            \textbf{Limite de l'Assemblage :}
+            Il faut assembler $A(\mu)$ et effectuer une projection de Galerkin sur $V_r$.
+
+            \vspace{0.2cm}
+            \begin{alertblock}{Complexité POD standard (Online)}
+                Assemblage : $\mathcal{O}(N_{\text{dof}}r^2)$ \\
+                Résolution : $\mathcal{O}(r^3)$ \\
+                \textit{Dépend toujours du maillage !}
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.55\textwidth}
+            \centering
+            \begin{figure}
+                \includegraphics[width=1\textwidth]{figures/erreur_normeA.png}
+                \caption{Évolution de l'erreur relative et du temps de calcul en fonction du nombre de modes $r$.}
+            \end{figure}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% 16 (Ancien 18)
+\begin{frame}{Évolution de la reconstruction POD}
+    \begin{center}
+        \begin{figure}
+            \includegraphics[width=0.95\textwidth, height=0.7\textheight, keepaspectratio]{figures/visu_nl.png}
+            \caption{Reconstruction de la solution par la base réduite.}
+        \end{figure}
+    \end{center}
+\end{frame}
+
+% 17
+\begin{frame}{L'hypothèse de Décomposition Affine}
+
+    % 1. Apparaît dès le début (clic 1)
+    Si la conductivité s'écrit comme une somme séparable :
+    \[
+        A(\mu) = \sum_{q=1}^{Q}\theta_q(\mu)A^{(q)}
+    \]
+
+    \vspace{0.2cm}
+
+    % L'option [T] force l'alignement absolu par le haut
+    \begin{columns}[T] 
+
+        % --- Colonne de gauche : Phase Offline ---
+        \begin{column}{0.46\textwidth}
+
+            % 2. Apparaît au clic 2
+            \uncover<2->{
+                    \textbf{Phase Offline :} \\
+                    On précalcule les matrices réduites : 
+                    \[ A_r^{(q)} = V_r^T A^{(q)}V_r \]
+                }
+
+            \vspace{-0.1cm}
+
+            % 4. Apparaît au clic 4 (la "punchline")
+            \uncover<4->{
+                    \begin{alertblock}{Complexité POD (Online)}
+                        Assemblage : $\mathcal{O}(Q r^2)$ \\
+                        Résolution : $\mathcal{O}(r^3)$ \\
+                    \end{alertblock}
+                }
+        \end{column}
+
+        % --- Colonne centrale : Le séparateur ---
+        \begin{column}{0.02\textwidth}
+            % Le séparateur apparaît en même temps que la colonne de gauche (clic 2)
+            \uncover<2->{
+                    \centering
+                    \textcolor{gray!40}{\rule{0.5pt}{0.45\textheight}}
+                }
+        \end{column}
+
+        % --- Colonne de droite : Phase Online ---
+        \begin{column}{0.46\textwidth}
+            % 3. Apparaît au clic 3
+            \uncover<3->{
+                    \textbf{Phase Online :} \\
+                    L'assemblage n'est plus qu'une combinaison linéaire :
+                    \[ A_r(\mu) = \sum_{q=1}^{Q}\theta_q(\mu)A_r^{(q)} \]
+                }
+        \end{column}
+
+    \end{columns}
+\end{frame}
+
+% 18 (Fusion : Spectre singulier et Performances EIM)
+\begin{frame}{Résultats dans le cas affine}
+    \begin{figure}
+        \begin{columns}[c]
+            \begin{column}{0.5\textwidth}
+                \centering
+                \includegraphics[width=1\textwidth, height=1\textheight, keepaspectratio]{figures/valeurs_singulieres.png}
+            \end{column}
+            \begin{column}{0.5\textwidth}
+                \centering
+                \includegraphics[width=1\textwidth, height=1\textheight, keepaspectratio]{figures/comparaisonPOD_standard_séparée.png}
+            \end{column}
+        \end{columns}
+        \caption{Graphe des valeurs singulières (gauche) et performance dans le cas affine (droite).}
+    \end{figure}
+
+\end{frame}
+
+% =====================================================
+\section{Hyper-réduction par EIM}
+
+% 19
+\begin{frame}{Pourquoi l’EIM ?}
+    Dès que la fracture se déplace ou s'incline, l'affinité est brisée :
+    \[
+        k(x,y;\mu) \neq \sum_{q=1}^{Q}\theta_q(\mu)k^{(q)}(x,y)
+    \]
+
+    \pause
+    \vspace{0.2cm}
+    L'\textbf{Empirical Interpolation Method (EIM)} approcher la conductivité par une combinaison linéaire de modes spatiaux $q_m(x,y)$ :
+    \[
+        k(x,y;\mu) \approx \sum_{m=1}^{M}\beta_m(\mu)q_m(x,y)
+    \]
+
+    \textbf{L'enjeu :} Calculer les coefficients $\beta_m(\mu)$ sans assembler la matrice complète $A(\mu)$.
+\end{frame}
+
+% 20
+\begin{frame}{Construction de la base EIM}
+    \begin{figure}
+        \begin{columns}[c]
+            \begin{column}{0.33\textwidth}
+                \centering
+                \includegraphics[width=1\textwidth, height=1\textheight, keepaspectratio]{figures/base_EIM/1.png}
+            \end{column}
+            \begin{column}{0.33\textwidth}
+                \centering
+                \includegraphics[width=1\textwidth, height=1\textheight, keepaspectratio]{figures/base_EIM/2.png}
+            \end{column}
+            \begin{column}{0.33\textwidth}
+                \centering
+                \includegraphics[width=1\textwidth, height=1\textheight, keepaspectratio]{figures/base_EIM/3.png}
+            \end{column}
+        \end{columns}
+        \caption{Trois premiers modes spatiaux extraits pour la base EIM.}
+    \end{figure}
+\end{frame}
+
+% 21
+\begin{frame}{Méthode d'Interpolation Empirique (EIM)}
+
+    \begin{columns}[T]
+
+        % --- Colonne Algorithme ---
+        \begin{column}{0.5\textwidth}
+            \textbf{Choix des Magic Points en phase Offline (Algorithme Glouton):}
+            \begin{enumerate}
+                \item<2-> \textbf{Initialisation :} 
+                      \[ t_1 = \arg\max_x |q_1(x)| \]
+                \item<3-> \textbf{Itération (pour $m=2 \dots M$) :}
+                      \begin{itemize}
+                          \item Interpolation : $\mathcal{I}_{m-1}[q_m]$
+                          \item Résidu : \\ $e(x) = \left| q_m(x) - \mathcal{I}_{m-1}[q_m](x) \right|$
+                          \item \textbf{Sélection du point :} \\ $t_m = \arg\max_x e(x)$
+                      \end{itemize}
+            \end{enumerate}
+        \end{column}
+
+        % --- Colonne Résultats ---
+        \begin{column}{0.5\textwidth}
+            \uncover<4->{
+                    \textbf{Propriétés}
+                    \begin{itemize}
+                        \item \textbf{Unicité de l'interpolation :}
+                              \[\mathcal{I}_M[k](t_i;\mu) = k(t_i;\mu)\]
+
+                        \item \textbf{Contrôle de l'erreur :}
+                              \[\| k - \mathcal{I}_M[k] \|_{L^\infty} \leq 2^M \inf_{v \in Span(q_m)} \| k - v \|_{L^\infty}\]
+                    \end{itemize}
+                }
+            \vspace{-0.4cm}
+            \uncover<5->{
+                    \begin{alertblock}{Complexité EIM (Online)}
+                        Assemblage : $\mathcal{O}(M^3 + M r^2)$ \\
+                        Résolution : $\mathcal{O}(r^3)$
+                    \end{alertblock}
+                }
+        \end{column}
+
+    \end{columns}
+\end{frame}
+
+% 23
+\begin{frame}{Premiers résultats de l'EIM}
+    \begin{center}
+        \begin{figure}
+            \includegraphics[height=0.75\textheight]{figures/erreur2_final.png}
+            \caption{Échec de l'EIM.}
+        \end{figure}
+    \end{center}
+
+\end{frame}
+
+% 24
+\begin{frame}{Régularisation (Théorie)}
+
+    \begin{columns}[c]
+        \begin{column}{0.45\textwidth}
+            Remplacement par une sigmoïde :
+            \[ \sigma_\alpha(x)=\frac{1}{1+e^{-\alpha x}} \]
+            \vspace{0.1cm}
+            \begin{itemize}
+                \item \textbf{Régularité :} $\sigma_\alpha \in C^\infty(\mathbb{R})$ (et même analytique).
+                \item \textbf{Convergence :} $\| H - \sigma_{\alpha} \|_{L^2} = \mathcal{O}\left(\frac{1}{\sqrt{\alpha}}\right)$, où $H$ est la fonction de Heaviside.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.55\textwidth}
+            \centering
+            \begin{figure}
+                \begin{tikzpicture}
+                    \begin{axis}[
+                            axis lines = middle,
+                            domain=-2:2,
+                            samples=150,
+                            ymin=-0.2, ymax=1.2,
+                            xmin=-2.2, xmax=2.2,
+                            legend pos=south east,
+                            grid=both,
+                            grid style={dashed, gray!30},
+                            width=0.9\textwidth, height=0.6\textwidth,
+                            tick label style={font=\footnotesize, fill=white, inner sep=2pt}
+                        ]
+                        \addplot [blue, ultra thick, const plot] coordinates {(-2,0) (0,0) (0,1) (2,1)};
+                        \addlegendentry{$H(x)$}
+                        \addplot [red, thick, smooth] {1/(1 + exp(-20*x))};
+                        \addlegendentry{$\sigma_{20}(x)$}
+                    \end{axis}
+                \end{tikzpicture}
+                \caption{Lissage par une sigmoïde.}
+            \end{figure}
+        \end{column}
+    \end{columns}
+
+\end{frame}
+
+% 25
+\begin{frame}{Régularisation (Pratique)}
+    \begin{figure}
+        \begin{columns}[c]
+            \begin{column}{0.5\textwidth}
+                \centering
+                \includegraphics[width=0.85\textwidth]{figures/compare_1.png}
+
+                {\small Fracture originale}
+            \end{column}
+            \begin{column}{0.5\textwidth}
+                \centering
+                \includegraphics[width=0.85\textwidth]{figures/compare_2.png}
+
+                {\small Fracture régularisée}
+            \end{column}
+        \end{columns}
+        \caption{Comparaison avant et après régularisation ($\alpha=150$).}
+    \end{figure}
+\end{frame}
+
+% 26
+\begin{frame}{Convergence du modèle régularisé}
+
+    \begin{center}
+        \begin{figure}
+            \includegraphics[height=0.65\textheight]{figures/convergence_alpha.png}
+            \caption{Erreur entre le modèle régularisé et le modèle exact selon $\alpha$.}
+        \end{figure}
+    \end{center}
+
+\end{frame}
+
+% 27
+\begin{frame}{Contrôle de l'erreur et choix du paramètre $\alpha$}
+
+    Inégalité triangulaire sur l'erreur globale :
+    \[
+        \| k - \mathcal{I}_M[k_\alpha] \|_{L^\infty} \leq \underbrace{\| k - k_\alpha \|_{L^\infty}}_{\text{Erreur Modèle}} + \underbrace{\| k_\alpha - \mathcal{I}_M[k_\alpha] \|_{L^\infty}}_{\text{Erreur EIM}}
+    \]
+
+    \pause
+    \vspace{0.2cm}
+    Le compromis du choix de $\alpha$ :
+    \begin{itemize}
+        \item \textbf{Si $\alpha$ trop petit :} $k_\alpha$ "trop lisse". Erreur de modèle énorme.
+        \item \textbf{Si $\alpha$ trop grand :} $k_\alpha$ "trop raide". Erreur EIM énorme.
+    \end{itemize}
+
+\end{frame}
+
+% 28
+\begin{frame}{Convergence de l'EIM après régularisation}
+    \begin{center}
+        \begin{figure}
+            \includegraphics[height=0.75\textheight]{figures/convergence_EIM_conductivite.png}
+            \caption{Restauration de la convergence de l'EIM.}
+        \end{figure}
+    \end{center}
+\end{frame}
+
+% 29
+\begin{frame}{Visualisation de l'EIM}
+    \begin{figure}
+        \begin{columns}[c]
+            \begin{column}{0.5\textwidth}
+                \centering
+                \includegraphics<1>[height=0.80\textheight]{figures/visu_ev_EIM/1.png}%
+                \includegraphics<2>[height=0.80\textheight]{figures/visu_ev_EIM/2.png}%
+                \includegraphics<3>[height=0.80\textheight]{figures/visu_ev_EIM/3.png}%
+                \includegraphics<4>[height=0.80\textheight]{figures/visu_ev_EIM/4.png}%
+                \includegraphics<5>[height=0.80\textheight]{figures/visu_ev_EIM/5.png}%
+                \includegraphics<6>[height=0.80\textheight]{figures/visu_ev_EIM/6.png}%
+                \includegraphics<7>[height=0.80\textheight]{figures/visu_ev_EIM/7.png}%
+                \includegraphics<8>[height=0.80\textheight]{figures/visu_ev_EIM/8.png}%
+                \includegraphics<9>[height=0.80\textheight]{figures/visu_ev_EIM/9.png}
+            \end{column}
+            \begin{column}{0.5\textwidth}
+                \centering
+                \includegraphics[height=0.80\textheight]{figures/visu_ev_EIM/HDM.png}
+            \end{column}
+        \end{columns}
+        \vspace{-0.3cm}
+        \caption{Reconstruction EIM (gauche) vs objectif (droite).}
+    \end{figure}
+\end{frame}
+
+% 30
+\begin{frame}{Performances couplées (POD + EIM)}
+
+    \begin{columns}[c]
+        \begin{column}{0.4\textwidth}
+            \begin{itemize}
+                \item Effondrement du temps de calcul (cyan).
+                \item L'erreur EIM (orange) converge vers la POD.
+                \item Assemblage désolidarisé du maillage.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.6\textwidth}
+            \centering
+            \begin{figure}
+                \includegraphics[width=0.90\textwidth]{figures/perf_final_EIM.png}
+                \caption{Performances du modèle couplé POD-EIM.}
+            \end{figure}
+        \end{column}
+    \end{columns}
+
+\end{frame}
+
+% 31
+\begin{frame}{Validation Finale : Restitution de la Physique}
+    \begin{center}
+        \begin{figure}
+            \includegraphics[height=0.7\textheight]{figures/validation_finale_pression.png}
+            \caption{Comparaison des champs de pression : complet vs hyper-réduit.}
+        \end{figure}
+    \end{center}
+\end{frame}
+
+% =====================================================
+\section{Conclusion}
+
+% 32
+\begin{frame}{Bilan et Perspectives}
+
+    \textbf{Synthèse des performances :}
+    \vspace{0.2cm}
+
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.4} % Aère les lignes du tableau
+        \resizebox{\textwidth}{!}{
+            \begin{tabular}{lccccc}
+                \toprule
+                                         & \textbf{HDM}     & \textbf{POD}           & \textbf{POD (cas linéaire)}  & \textbf{EIM}                              & \textbf{EIM + Régularisation}         \\
+                \midrule
+                \textbf{Erreur}          & Référence        & $8 \times 10^{-3}\,\%$ & $10^{-13}\,\%$               & \textcolor{red}{Convergence non observée} & $3 \times 10^{-2}\,\%$                \\
+                \textbf{Temps de calcul} & $1.44\,\text{s}$ & $2\,\text{s}$          & $2 \times 10^{-3}\,\text{s}$ & $3 \times 10^{-2}\,\text{s}$              & \textbf{$3 \times 10^{-2}\,\text{s}$} \\
+                \bottomrule
+            \end{tabular}
+        }
+    \end{table}
+
+    \vspace{0.4cm}
+
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \textbf{Conclusion}
+            \begin{itemize}
+                \item Le découpage Offline/Online accélère massivement les calculs.
+                \item Le modèle hyper-réduit final est à la fois rapide et précis.
+            \end{itemize}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \textbf{Perspectives}
+            \begin{itemize}
+                \item Passage à des géométries 3D.
+                \item Problèmes dynamiques et instationnaires (POD-Greedy).
+            \end{itemize}
+        \end{column}
+    \end{columns}
+
+\end{frame}
+
+\end{document}
