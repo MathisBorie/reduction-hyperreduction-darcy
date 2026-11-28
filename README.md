@@ -30,6 +30,10 @@ Le modèle haute fidélité est discrétisé par éléments finis de Lagrange P2
 4. **Hyper-réduction.** La conductivité est approchée par une décomposition affine $k(x;\mu) \approx \sum_{m=1}^{M} \beta_m(\mu)\, q_m(x)$. Les modes $q_m$ sont obtenus par SVD de 400 snapshots de conductivité, et les coefficients $\beta_m(\mu)$ par interpolation en $M$ points magiques sélectionnés par un algorithme glouton (variante DEIM). Les matrices réduites associées à chaque mode sont pré-assemblées offline, et le coût online devient $O(M r^2)$, indépendant du maillage.
 5. **Régularisation.** Appliquée directement, l'interpolation empirique ne converge pas : la discontinuité de $k$ à l'interface de la fracture empêche toute représentation de faible rang. Nous remplaçons la fonction de Heaviside par une sigmoïde de raideur $\alpha = 150$, compromis entre la fidélité à la conductivité originale et la régularité nécessaire à une convergence exponentielle de l'EIM.
 
+![Reconstruction de la conductivité par l'EIM avec M = 1, 3, 6, 12, 25, 50, 100, 200 et 400 points magiques, à côté de la référence haute fidélité](report/figures/reconstruction_eim.gif)
+
+*Reconstruction de la conductivité régularisée par l'EIM : l'erreur L² passe de 2,4 × 10⁻¹ avec 1 point magique à 8,5 × 10⁻³ avec 400.*
+
 ## Résultats
 
 - **Cas affine** (géométrie fixe, seules les conductivités varient) : la décomposition est exacte ; la POD séparée atteint la même précision que la POD standard pour un coût online quasi constant.
