@@ -4,82 +4,44 @@
 
 Projet de première année, École nationale des ponts et chaussées (2025-2026), encadré par Sofiane Ezzehi (CERMICS).
 
-Ce projet étudie la construction d'un modèle réduit pour un problème de Darcy paramétrique en milieu poreux fracturé. Nous combinons une réduction POD-Galerkin et une hyper-réduction par interpolation empirique (EIM) afin de rendre la phase online indépendante de la taille du maillage. Le modèle obtenu approche la solution éléments finis (160 801 degrés de liberté) avec une erreur L² d'environ 3 %, pour un temps de calcul online environ 80 fois plus faible.
+![Pression calculée par le modèle complet (à gauche) et par le modèle réduit (à droite)](report/figures/validation_finale_pression.png)
 
-![Champ de pression haute fidélité et champ de pression du modèle réduit](report/figures/validation_finale_pression.png)
+**Calculer l'écoulement d'un fluide dans une roche fracturée, 70 fois plus vite, pour environ 3 % d'erreur.**
 
-## Problème étudié
+Le calcul complet par éléments finis résout un système de 160 801 inconnues à chaque nouvelle fracture. Nous le remplaçons par un modèle réduit de quelques dizaines d'inconnues, appris une fois pour toutes sur 200 calculs complets.
 
-On cherche $u \in H^1(\Omega)$ solution de
+## La méthode
 
-$$-\nabla \cdot \big(k(x,y;\mu)\, \nabla u\big) = 0 \quad \text{dans } \Omega = [0,1]^2, \qquad u = \bar u \quad \text{sur } \partial\Omega,$$
+| Étape | Méthode | Dans le rapport (s'ouvre à la bonne page) |
+|---|---|---|
+| 1. Le calcul de référence | Éléments finis (FEniCS), maillage 200 × 200 | [p. 5](https://cdn.jsdelivr.net/gh/MathisBorie/reduction-hyperreduction-darcy@main/report/rapport.pdf#page=5) |
+| 2. Réduire la taille du problème | **POD** (Proper Orthogonal Decomposition) et projection de **Galerkin** : 20 modes suffisent | [p. 8](https://cdn.jsdelivr.net/gh/MathisBorie/reduction-hyperreduction-darcy@main/report/rapport.pdf#page=8) |
+| 3. Réduire le temps de calcul | **EIM** (Empirical Interpolation Method), ou hyper-réduction | [p. 14](https://cdn.jsdelivr.net/gh/MathisBorie/reduction-hyperreduction-darcy@main/report/rapport.pdf#page=14) |
+| 4. Rendre l'EIM possible | **Régularisation** du bord de la fracture par une sigmoïde | [p. 17](https://cdn.jsdelivr.net/gh/MathisBorie/reduction-hyperreduction-darcy@main/report/rapport.pdf#page=17) |
+| 5. Résultats | Précision et temps de calcul | [p. 18 à 31](https://cdn.jsdelivr.net/gh/MathisBorie/reduction-hyperreduction-darcy@main/report/rapport.pdf#page=18) |
 
-où les conditions de Dirichlet modélisent un scénario d'injection et de drainage. La conductivité s'écrit
+## L'EIM reconstruit la fracture
 
-$$k(x,y;\mu) = D_{back} + (D_{frac} - D_{back})\, H\big(D(x,y;\mu)\big),$$
+![Reconstruction de la conductivité par l'EIM, de 1 à 400 points, à côté de la référence](report/figures/reconstruction_eim.gif)
 
-avec $D$ la distance signée à la fracture et $H$ la fonction de Heaviside. Le vecteur de paramètres $\mu = (a, x_0, w, D_{back}, D_{frac})$ décrit la pente, la position et la demi-largeur de la fracture, ainsi que les conductivités du milieu et de la fracture.
+*À gauche, la conductivité reconstruite à partir de 1, 3, 6… jusqu'à 400 points. À droite, la vraie. Détail [p. 27 du rapport](https://cdn.jsdelivr.net/gh/MathisBorie/reduction-hyperreduction-darcy@main/report/rapport.pdf#page=27).*
 
-Le modèle haute fidélité est discrétisé par éléments finis de Lagrange P2 sur un maillage régulier 200 × 200 (FEniCS). Chaque évaluation demande la résolution d'un système creux de 160 801 inconnues, ce qui devient prohibitif dans un contexte multi-requêtes (optimisation, analyse de sensibilité, simulation en temps réel).
+## Le modèle réduit retrouve la pression
 
-## Démarche
+![Pression calculée par le modèle réduit POD-EIM à côté du calcul complet](report/figures/pression_pod_eim.gif)
 
-1. **Snapshots.** 200 solutions haute fidélité sont calculées pour des paramètres tirés aléatoirement dans l'espace admissible.
-2. **POD-Galerkin.** La SVD de la matrice des snapshots montre une décroissance très rapide des valeurs singulières : $r = 20$ modes capturent plus de 99,9 % de l'énergie, et l'erreur relative passe sous 1 % en norme énergétique. Le problème est ensuite projeté sur cette base par méthode de Galerkin.
-3. **Limite de la POD seule.** La dépendance de $k$ aux paramètres géométriques est non affine : la matrice de rigidité doit être réassemblée sur le maillage complet pour chaque nouveau $\mu$. Le coût online reste donc en $O(N_{dof})$, et le gain en temps est faible malgré la réduction de dimension.
-4. **Hyper-réduction.** La conductivité est approchée par une décomposition affine $k(x;\mu) \approx \sum_{m=1}^{M} \beta_m(\mu)\, q_m(x)$. Les modes $q_m$ sont obtenus par SVD de 400 snapshots de conductivité, et les coefficients $\beta_m(\mu)$ par interpolation en $M$ points magiques sélectionnés par un algorithme glouton (variante DEIM). Les matrices réduites associées à chaque mode sont pré-assemblées offline, et le coût online devient $O(M r^2)$, indépendant du maillage.
-5. **Régularisation.** Appliquée directement, l'interpolation empirique ne converge pas : la discontinuité de $k$ à l'interface de la fracture empêche toute représentation de faible rang. Nous remplaçons la fonction de Heaviside par une sigmoïde de raideur $\alpha = 150$, compromis entre la fidélité à la conductivité originale et la régularité nécessaire à une convergence exponentielle de l'EIM.
+*À gauche, le modèle réduit (environ 0,02 s). À droite, le calcul complet (1,73 s). Détail [p. 31 du rapport](https://cdn.jsdelivr.net/gh/MathisBorie/reduction-hyperreduction-darcy@main/report/rapport.pdf#page=31).*
 
-![Reconstruction de la conductivité par l'EIM avec M = 1, 3, 6, 12, 25, 50, 100, 200, 300 et 400 points magiques, à côté de la référence haute fidélité](report/figures/reconstruction_eim.gif)
-
-*Reconstruction de la conductivité régularisée par l'EIM (à gauche) face à la référence (à droite) : l'erreur L² passe de 2,4 × 10⁻¹ avec 1 point magique à 8,5 × 10⁻³ avec 400.*
-
-## Résultats
-
-- **Cas affine** (géométrie fixe, seules les conductivités varient) : la décomposition est exacte ; la POD séparée atteint la même précision que la POD standard pour un coût online quasi constant.
-- **Cas non affine** (géométrie variable) : avec l'EIM régularisée et $r = 100$ modes POD, le temps de calcul online est environ 80 fois plus faible que celui du modèle haute fidélité, pour une erreur L² d'environ 3 %, comparable à celle de la POD seule.
-- L'erreur ne décroît pas de façon monotone avec le nombre de points magiques, conséquence du caractère empirique de la méthode.
-
-![Pression calculée par le modèle hyper-réduit POD-EIM pour M = 1 à 400, à côté de la solution haute fidélité](report/figures/pression_pod_eim.gif)
-
-*Pression calculée par le modèle hyper-réduit POD-EIM (à gauche) face à la solution éléments finis (à droite, 1,73 s) : environ 0,02 s par résolution, soit 70 fois plus vite.*
-
-![Erreur et temps de calcul en fonction du nombre de modes EIM](report/figures/perf_final_EIM.png)
-
-## Galerie
+## Ce qu'il y a dans le dépôt
 
 | | |
-|:---:|:---:|
-| <img src="report/figures/snapshot_1.png" width="400"><br>*Snapshots d'entraînement : conductivité (en haut) et pression (en bas) pour trois positions de fracture* | <img src="report/figures/03_pod_modes_9.png" width="400"><br>*Les 9 premiers modes POD : tendance générale, puis corrections de plus en plus fines autour de la fracture* |
-| <img src="report/figures/graphes_projet/valeurs_singulières_3.png" width="400"><br>*Valeurs singulières des 200 snapshots* | <img src="report/figures/graphes_projet/énergie_cumulée_3.png" width="400"><br>*Énergie cumulée : 20 modes captent plus de 99,9 %* |
-| <img src="report/figures/compare_1.png" width="400"><br>*Conductivité d'origine : fracture à bord franc (Heaviside)* | <img src="report/figures/compare_2.png" width="400"><br>*Conductivité régularisée par une sigmoïde (α = 150)* |
-| <img src="report/figures/convergence_EIM_conductivite.png" width="400"><br>*Convergence de l'EIM sur la conductivité régularisée* | <img src="report/figures/convergence_alpha.png" width="400"><br>*Choix de la raideur α : écart à la conductivité d'origine et à la solution exacte* |
+|---|---|
+| [`report/rapport.pdf`](report/rapport.pdf) | le rapport final (34 pages) |
+| [`slides/soutenance.pdf`](slides/soutenance.pdf) | la soutenance |
+| [`notebooks/`](notebooks) | les calculs : cas test 1D, modèle complet, POD, EIM, comparaison EIM / DEIM, figures |
+| [`report/intermediaire/`](report/intermediaire) | le rapport intermédiaire |
 
-## Limites et perspectives
-
-- Absence d'étude de convergence en maillage pour justifier le choix du pas $h = 1/200$.
-- Absence d'estimateur d'erreur a posteriori permettant de certifier le modèle réduit sans recourir à la solution haute fidélité.
-- Extension possible à la dimension 3 et aux problèmes instationnaires (POD-Greedy).
-
-*Erratum : le rapport et les slides indiquent 80 402 degrés de liberté ; la valeur correcte est 160 801 (éléments P2 sur un maillage 200 × 200, soit 401² nœuds).*
-
-## Contenu du dépôt
-
-```
-notebooks/
-  cas_test_1D.ipynb            premier cas test : diffusion 1D paramétrique, POD et erreur en fonction de N, Ns, r
-  reduction_ordre_darcy.ipynb  notebook du projet : haute fidélité, POD, cas affine, EIM, régularisation
-  comparaison_eim_deim.ipynb   EIM et DEIM sur la conductivité régularisée
-  figures_rapport.ipynb        fabrication des figures du rapport
-scripts/
-  generate_sequences.py        séquences d'images de la soutenance (évolution avec le nombre de modes)
-report/      rapport final (PDF et sources LaTeX) et figures, dont les deux animations
-  intermediaire/               rapport intermédiaire (PDF et sources LaTeX)
-slides/      support de soutenance (PDF, sources LaTeX Beamer et figures)
-environment.yml
-```
-
-Pour reproduire les résultats :
+Pour relancer les calculs :
 
 ```bash
 conda env create -f environment.yml
@@ -87,12 +49,6 @@ conda activate reduced-order-darcy
 jupyter lab notebooks/reduction_ordre_darcy.ipynb
 ```
 
-Le [rapport](report/rapport.pdf) et le [support de soutenance](slides/soutenance.pdf) sont rédigés en français.
-
-## Référence principale
-
-M. Barrault, Y. Maday, N. C. Nguyen, A. T. Patera, *An « empirical interpolation » method: application to efficient reduced-basis discretization of partial differential equations*, C. R. Acad. Sci. Paris, Ser. I 339 (2004) 667–672.
-
 ## Équipe
 
-Yasmine El Houari, Antonin Aye, Mathis Borie et Marek Piot. Le code a été développé collectivement, en séances de travail communes, avec un suivi hebdomadaire par notre encadrant.
+Yasmine El Houari, Antonin Aye, Mathis Borie et Marek Piot, avec un suivi chaque semaine par notre encadrant.
