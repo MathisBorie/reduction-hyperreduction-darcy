@@ -46,6 +46,15 @@ Le modèle haute fidélité est discrétisé par éléments finis de Lagrange P2
 
 ![Erreur et temps de calcul en fonction du nombre de modes EIM](report/figures/perf_final_EIM.png)
 
+## Galerie
+
+| | |
+|:---:|:---:|
+| <img src="report/figures/snapshot_1.png" width="400"><br>*Snapshots d'entraînement : conductivité (en haut) et pression (en bas) pour trois positions de fracture* | <img src="report/figures/03_pod_modes_9.png" width="400"><br>*Les 9 premiers modes POD : tendance générale, puis corrections de plus en plus fines autour de la fracture* |
+| <img src="report/figures/graphes_projet/valeurs_singulières_3.png" width="400"><br>*Valeurs singulières des 200 snapshots* | <img src="report/figures/graphes_projet/énergie_cumulée_3.png" width="400"><br>*Énergie cumulée : 20 modes captent plus de 99,9 %* |
+| <img src="report/figures/compare_1.png" width="400"><br>*Conductivité d'origine : fracture à bord franc (Heaviside)* | <img src="report/figures/compare_2.png" width="400"><br>*Conductivité régularisée par une sigmoïde (α = 150)* |
+| <img src="report/figures/convergence_EIM_conductivite.png" width="400"><br>*Convergence de l'EIM sur la conductivité régularisée* | <img src="report/figures/convergence_alpha.png" width="400"><br>*Choix de la raideur α : écart à la conductivité d'origine et à la solution exacte* |
+
 ## Limites et perspectives
 
 - Absence d'étude de convergence en maillage pour justifier le choix du pas $h = 1/200$.
